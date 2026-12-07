@@ -1,73 +1,51 @@
-python-cicd/
-├── app.py
-├── test_app.py
-├── requirements.txt
-└── .gitlab-ci.yml
+mport requests
+ 
+def get_exchange_rates(base_currency):
+    url = f"https://open.er-api.com/v6/latest/{base_currency}"
+ 
+    try:
+        response = requests.get(url, timeout=10)
+        response.raise_for_status()
+ 
+        data = response.json()
+ 
+        if data["result"] == "success":
+            return data["rates"]
+ 
+        print("API error:", data.get("error"))
+        return None
+ 
+    except requests.RequestException as e:
+        print("Network error:", e)
+        return None
 
-def welcome():
-    return "Welcome to Python CI/CD Pipeline!"
 
-def add(a, b):
-    return a + b
+def currency_converter():
+ 
+    print("\n========== UNIVERSAL CURRENCY CONVERTER ==========")
+ 
+    amount = float(input("Enter amount: "))
+ 
+    from_currency = input("From currency (e.g. USD): ").upper()
+    to_currency = input("To currency (e.g. INR): ").upper()
+ 
+    rates = get_exchange_rates(from_currency)
+ 
+    if rates is None:
+        return
+ 
+    if to_currency not in rates:
+        print("Target currency is not supported.")
+        return
+ 
+    exchange_rate = rates[to_currency]
+    converted_amount = amount * exchange_rate
+ 
+    print("\n========== CONVERSION RESULT ==========")
+    print(f"Amount: {amount:,.2f} {from_currency}")
+    print(f"Exchange Rate: 1 {from_currency} = {exchange_rate} {to_currency}")
+    print(f"Converted Amount: {converted_amount:,.2f} {to_currency}")
+
 
 if __name__ == "__main__":
-    print(welcome())
-    print("Addition:", add(10, 20))
-
-from app import welcome, add
-
-def test_welcome():
-    assert welcome() == "Welcome to Python CI/CD Pipeline!"
-
-def test_add():
-    assert add(10, 20) == 30
-
-def test_add_zero():
-    assert add(5, 0) == 5
-pytest
-
-stages:
-  - install
-  - test
-  - build
-  - deploy
-
-# Stage 1: Install
-install_job:
-  stage: install
-  image: python:3.12
-  script:
-    - python --version
-    - pip install -r requirements.txt
-
-# Stage 2: Test
-test_job:
-  stage: test
-  image: python:3.12
-  script:
-    - pip install -r requirements.txt
-    - pytest -v
-
-# Stage 3: Build
-build_job:
-  stage: build
-  image: python:3.12
-  script:
-    - mkdir -p dist
-    - cp app.py dist/
-    - echo "Build completed"
-  artifacts:
-    paths:
-      - dist/
-
-# Stage 4: Deploy
-deploy_job:
-  stage: deploy
-  image: python:3.12
-  script:
-    - echo "Deployment preparation completed"
-    - ls dist/
-  dependencies:
-    - build_job
-  only:
-    - main
+    currency_converter()
